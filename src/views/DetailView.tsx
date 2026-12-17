@@ -7,12 +7,14 @@ import { ReviewEditor } from '../components/ReviewEditor'
 import { StarInput } from '../components/StarInput'
 import { Stars } from '../components/Stars'
 import { goBack } from '../hooks/useHashRoute'
+import { usePeople } from '../hooks/usePeople'
 import { formatDate } from '../lib/date'
 import { averageRating } from '../lib/ratings'
 import { store } from '../storage'
-import { PEOPLE, PERSON_NAMES, TYPE_NAMES, type Person, type Title } from '../types'
+import { TYPE_NAMES, type Person, type Title } from '../types'
 
 export function DetailView({ title }: { title: Title }) {
+  const { names, order } = usePeople()
   const [confirming, setConfirming] = useState(false)
   const [error, setError] = useState('')
   const watched = title.status === 'watched'
@@ -55,16 +57,16 @@ export function DetailView({ title }: { title: Title }) {
             <span>Nuestra media</span>
             <Stars value={averageRating(title)} />
           </div>
-          {PEOPLE.map((person) => (
+          {order.map((person) => (
             <section key={person} className="panel stack">
-              <h3>{PERSON_NAMES[person]}</h3>
+              <h3>{names[person]}</h3>
               <StarInput
-                label={`Nota de ${PERSON_NAMES[person]}`}
+                label={`Nota de ${names[person]}`}
                 value={title.ratings[person]}
                 onChange={(value) => rate(person, value)}
               />
               <ReviewEditor
-                label={`Reseña de ${PERSON_NAMES[person]}`}
+                label={`Reseña de ${names[person]}`}
                 value={title.reviews[person]}
                 onSave={(review) => store.update(title.id, { reviews: { [person]: review } })}
               />

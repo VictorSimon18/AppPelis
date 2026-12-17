@@ -1,10 +1,29 @@
-import { SCHEMA_VERSION, type Database, type Title } from '../types'
+import { DEFAULT_NAMES, PEOPLE, SCHEMA_VERSION, type Database, type Settings, type Title } from '../types'
 import { StorageError } from './TitleStore'
 
 type Json = Record<string, unknown>
 
 /** migrations[n] convierte datos de la versión n a la n + 1. */
-const migrations: Record<number, (data: Json) => Json> = {}
+const migrations: Record<number, (data: Json) => Json> = {
+  // La 2 añade ajustes, borrados y una fecha por cada parte de un título.
+  1: (data) => ({
+    ...data,
+    settings: { people: DEFAULT_NAMES, updatedAt: '' },
+    deletions: {},
+    titles: (data.titles as unknown[]).map((title) => {
+      if (!isObject(title)) return title
+      const at = text(title.updatedAt) || text(title.createdAt)
+      const ratings = isObject(title.ratings) ? title.ratings : {}
+      const reviews = isObject(title.reviews) ? title.reviews : {}
+      const stamps: Json = { details: at }
+      for (const person of PEOPLE) {
+        if (ratings[person]) stamps[`rating:${person}`] = at
+        if (reviews[person]) stamps[`review:${person}`] = at
+      }
+      return { ...title, stamps }
+    }),
+  }),
+}
 
 const isObject = (value: unknown): value is Json =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -18,6 +37,23 @@ const date = (value: unknown) =>
   typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null
 
 export const isSafePoster = (value: string) => /^(https?:\/\/|data:image\/)/i.test(value)
+
+const textMap = (value: unknown): Record<string, string> =>
+  Object.fromEntries(
+    Object.entries(isObject(value) ? value : {}).filter(([, item]) => typeof item === 'string'),
+  ) as Record<string, string>
+
+function parseSettings(value: unknown): Settings {
+  const settings = isObject(value) ? value : {}
+  const people = isObject(settings.people) ? settings.people : {}
+  return {
+    people: {
+      simon: text(people.simon).trim() || DEFAULT_NAMES.simon,
+      maria: text(people.maria).trim() || DEFAULT_NAMES.maria,
+    },
+    updatedAt: text(settings.updatedAt),
+  }
+}
 
 function parseTitle(value: unknown): Title {
   if (!isObject(value) || !text(value.id) || !text(value.name).trim()) {
@@ -40,6 +76,7 @@ function parseTitle(value: unknown): Title {
     reviews: { simon: text(reviews.simon), maria: text(reviews.maria) },
     createdAt,
     updatedAt: text(value.updatedAt) || createdAt,
+    stamps: textMap(value.stamps),
   }
 }
 
@@ -59,7 +96,12 @@ export function parseDatabase(raw: unknown): Database {
     data = migrate(data)
   }
 
-  return { version: SCHEMA_VERSION, titles: (data.titles as unknown[]).map(parseTitle) }
+  return {
+    version: SCHEMA_VERSION,
+    titles: (data.titles as unknown[]).map(parseTitle),
+    settings: parseSettings(data.settings),
+    deletions: textMap(data.deletions),
+  }
 }
 
 export function parseJson(json: string): Database {

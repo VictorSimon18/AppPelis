@@ -1,10 +1,11 @@
 /** Versión del esquema de datos. Súbela al cambiar el modelo y añade su migración en storage/schema.ts. */
-export const SCHEMA_VERSION = 1
+export const SCHEMA_VERSION = 2
 
 export const PEOPLE = ['simon', 'maria'] as const
 export type Person = (typeof PEOPLE)[number]
 
-export const PERSON_NAMES: Record<Person, string> = { simon: 'Simón', maria: 'María' }
+/** Nombres por defecto. Las claves (simon, maria) son internas y no cambian al renombrar. */
+export const DEFAULT_NAMES: Record<Person, string> = { simon: 'Simón', maria: 'María' }
 
 export type MediaType = 'movie' | 'series'
 export const TYPE_NAMES: Record<MediaType, string> = { movie: 'Película', series: 'Serie' }
@@ -25,12 +26,26 @@ export interface Title {
   ratings: Record<Person, number | null>
   reviews: Record<Person, string>
   createdAt: string
+  /** Último cambio de cualquier campo. */
+  updatedAt: string
+  /** Cuándo cambió cada parte, para fusionar sin pisar lo que escribió el otro. */
+  stamps: Partial<Record<StampKey, string>>
+}
+
+export type StampKey = 'details' | `rating:${Person}` | `review:${Person}`
+
+export interface Settings {
+  people: Record<Person, string>
+  /** Cadena vacía mientras nadie haya cambiado los nombres. */
   updatedAt: string
 }
 
 export interface Database {
   version: number
   titles: Title[]
+  settings: Settings
+  /** Borrados (id → fecha): sin esto, al sincronizar reaparecerían. */
+  deletions: Record<string, string>
 }
 
 export type NewTitle = Pick<Title, 'name' | 'type' | 'status' | 'watchedOn' | 'platform' | 'poster'>

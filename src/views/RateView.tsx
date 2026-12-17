@@ -2,15 +2,18 @@ import { useState, type FormEvent } from 'react'
 import { PageHeader } from '../components/PageHeader'
 import { StarInput } from '../components/StarInput'
 import { navigate } from '../hooks/useHashRoute'
+import { usePeople } from '../hooks/usePeople'
 import { todayISO } from '../lib/date'
 import { store } from '../storage'
-import { PEOPLE, PERSON_NAMES, type Title } from '../types'
+import type { Title } from '../types'
 
 /** Pasa un título de «Por ver» a vistos, con fecha, notas y reseñas. */
 export function RateView({ title }: { title: Title }) {
   const [watchedOn, setWatchedOn] = useState(todayISO)
-  const [ratings, setRatings] = useState(title.ratings)
-  const [reviews, setReviews] = useState(title.reviews)
+  const { names, order } = usePeople()
+  // Solo lo que se toca aquí: lo demás puede haber llegado del otro móvil mientras tanto.
+  const [ratings, setRatings] = useState<Partial<Title['ratings']>>({})
+  const [reviews, setReviews] = useState<Partial<Title['reviews']>>({})
   const [error, setError] = useState('')
 
   async function handleSubmit(event: FormEvent) {
@@ -32,19 +35,19 @@ export function RateView({ title }: { title: Title }) {
           <input type="date" value={watchedOn} onChange={(event) => setWatchedOn(event.target.value)} required />
         </label>
 
-        {PEOPLE.map((person) => (
+        {order.map((person) => (
           <section key={person} className="panel stack">
-            <h2>{PERSON_NAMES[person]}</h2>
+            <h2>{names[person]}</h2>
             <StarInput
-              label={`Nota de ${PERSON_NAMES[person]}`}
-              value={ratings[person]}
+              label={`Nota de ${names[person]}`}
+              value={ratings[person] !== undefined ? ratings[person] : title.ratings[person]}
               onChange={(value) => setRatings((current) => ({ ...current, [person]: value }))}
             />
             <label className="field">
-              <span>Reseña de {PERSON_NAMES[person]} (opcional)</span>
+              <span>Reseña de {names[person]} (opcional)</span>
               <textarea
                 rows={3}
-                value={reviews[person]}
+                value={reviews[person] ?? title.reviews[person]}
                 onChange={(event) => setReviews((current) => ({ ...current, [person]: event.target.value }))}
               />
             </label>

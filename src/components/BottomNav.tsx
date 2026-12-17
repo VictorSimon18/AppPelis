@@ -5,7 +5,7 @@ const tabs: { to: string; label: string; icon: IconName }[] = [
   { to: '/', label: 'Vistos', icon: 'film' },
   { to: '/pendientes', label: 'Por ver', icon: 'bookmark' },
   { to: '/resumen', label: 'Resumen', icon: 'chart' },
-  { to: '/copia', label: 'Copia', icon: 'save' },
+  { to: '/ajustes', label: 'Ajustes', icon: 'settings' },
 ]
 
 export function BottomNav({ path }: { path: string }) {

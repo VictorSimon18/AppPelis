@@ -24,6 +24,7 @@ export function FormView({ title, initialStatus = 'watched' }: Props) {
     platform: title?.platform ?? '',
     poster: title?.poster ?? '',
   }))
+  const [initial] = useState(form)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
 
@@ -45,7 +46,12 @@ export function FormView({ title, initialStatus = 'watched' }: Props) {
     setSaving(true)
     try {
       if (title) {
-        await store.update(title.id, data)
+        // Solo los campos tocados, para no pisar lo que llegue del otro móvil.
+        const touched = Object.entries(data).filter(([key]) => {
+          const field = key as keyof NewTitle
+          return form[field] !== initial[field] || (field === 'watchedOn' && form.status !== initial.status)
+        })
+        await store.update(title.id, Object.fromEntries(touched))
         goBack(`/titulo/${title.id}`)
       } else {
         const created = await store.add(data)

@@ -1,23 +1,38 @@
-import { useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { BottomNav } from './components/BottomNav'
 import { EmptyState } from './components/EmptyState'
 import { Link } from './components/Link'
 import { useHashRoute } from './hooks/useHashRoute'
-import { useTitles } from './hooks/useTitles'
+import { useDatabase } from './hooks/useDatabase'
+import { PeopleContext, type People } from './hooks/usePeople'
+import { loadMe, saveMe } from './lib/device'
 import { DEFAULT_FILTERS } from './lib/filter'
-import type { Title } from './types'
-import { BackupView } from './views/BackupView'
+import { PEOPLE, type Title } from './types'
 import { DetailView } from './views/DetailView'
 import { FormView } from './views/FormView'
 import { ListView } from './views/ListView'
 import { RateView } from './views/RateView'
+import { SettingsView } from './views/SettingsView'
 import { StatsView } from './views/StatsView'
 
-const TABS = ['/', '/pendientes', '/resumen', '/copia']
+const TABS = ['/', '/pendientes', '/resumen', '/ajustes']
 
 export function App() {
   const path = useHashRoute()
-  const { titles, loading, error } = useTitles()
+  const { titles, names, loading, error } = useDatabase()
+  const [me, setMe] = useState(loadMe)
+  const people = useMemo<People>(
+    () => ({
+      names,
+      me,
+      order: me ? [me, ...PEOPLE.filter((person) => person !== me)] : PEOPLE,
+      setMe: (person) => {
+        saveMe(person)
+        setMe(person)
+      },
+    }),
+    [names, me],
+  )
   // Aquí arriba para que la búsqueda se conserve al entrar en una ficha y volver.
   const [watchedFilters, setWatchedFilters] = useState(DEFAULT_FILTERS)
   const [pendingFilters, setPendingFilters] = useState(DEFAULT_FILTERS)
@@ -36,7 +51,7 @@ export function App() {
 
   function renderView() {
     if (loading) return null
-    if (error || section === 'copia') return <BackupView titles={titles} loadError={error} />
+    if (error || section === 'ajustes') return <SettingsView loadError={error} />
 
     switch (section) {
       case 'pendientes':
@@ -61,9 +76,9 @@ export function App() {
   }
 
   return (
-    <>
+    <PeopleContext value={people}>
       <main className="page" key={path}>{renderView()}</main>
       {TABS.includes(path) && <BottomNav path={path} />}
-    </>
+    </PeopleContext>
   )
 }

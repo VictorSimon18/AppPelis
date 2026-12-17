@@ -1,15 +1,17 @@
+import { usePeople } from '../hooks/usePeople'
 import { formatDate } from '../lib/date'
 import { averageRating, formatRating } from '../lib/ratings'
-import { PEOPLE, PERSON_NAMES, TYPE_NAMES, type Title } from '../types'
+import { TYPE_NAMES, type Title } from '../types'
 import { Link } from './Link'
 import { Poster } from './Poster'
 import { Stars } from './Stars'
 
 function CardSummary({ title }: { title: Title }) {
-  const reviewer = PEOPLE.find((person) => title.reviews[person].trim())
-  const notes = PEOPLE.map((person) => {
+  const { names, order } = usePeople()
+  const reviewer = order.find((person) => title.reviews[person].trim())
+  const notes = order.map((person) => {
     const value = title.ratings[person]
-    return `${PERSON_NAMES[person]} ${value === null ? '–' : formatRating(value)}`
+    return `${names[person]} ${value === null ? '–' : formatRating(value)}`
   })
 
   return (
@@ -18,7 +20,7 @@ function CardSummary({ title }: { title: Title }) {
       <span className="card__meta">{notes.join(' · ')}</span>
       {reviewer && (
         <span className="card__review">
-          <strong>{PERSON_NAMES[reviewer]}:</strong> {title.reviews[reviewer]}
+          <strong>{names[reviewer]}:</strong> {title.reviews[reviewer]}
         </span>
       )}
     </>

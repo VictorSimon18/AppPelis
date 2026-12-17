@@ -1,18 +1,16 @@
 import { useState, type ChangeEvent } from 'react'
-import { Dialog } from '../components/Dialog'
-import { PageHeader } from '../components/PageHeader'
+import { Dialog } from './Dialog'
 import { saveJsonFile } from '../lib/download'
 import { parseJson, store } from '../storage'
-import { SCHEMA_VERSION, type Title } from '../types'
+import type { Database } from '../types'
 
 interface Props {
-  titles: Title[]
   /** Mensaje si los datos guardados no se pueden leer. */
   loadError: string | null
 }
 
-export function BackupView({ titles, loadError }: Props) {
-  const [incoming, setIncoming] = useState<Title[] | null>(null)
+export function BackupCard({ loadError }: Props) {
+  const [incoming, setIncoming] = useState<Database | null>(null)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
 
@@ -20,7 +18,7 @@ export function BackupView({ titles, loadError }: Props) {
     // Con datos ilegibles se guarda el contenido en bruto para poder rescatarlo.
     const content = loadError
       ? await store.exportRaw()
-      : JSON.stringify({ version: SCHEMA_VERSION, titles }, null, 2)
+      : JSON.stringify(await store.getDatabase(), null, 2)
     if (content !== null) await saveJsonFile(content)
   }
 
@@ -31,7 +29,7 @@ export function BackupView({ titles, loadError }: Props) {
     setMessage('')
     setError('')
     try {
-      setIncoming(parseJson(await file.text()).titles)
+      setIncoming(parseJson(await file.text()))
     } catch (cause) {
       setError(`No se ha importado nada. ${(cause as Error).message}`)
     }
@@ -42,8 +40,8 @@ export function BackupView({ titles, loadError }: Props) {
     const data = incoming!
     setIncoming(null)
     try {
-      await store.importAll(data, mode)
-      setMessage(`Copia importada. Títulos en el archivo: ${data.length}.`)
+      await store.importBackup(data, mode)
+      setMessage(`Copia importada. Títulos en el archivo: ${data.titles.length}.`)
     } catch (cause) {
       setError((cause as Error).message)
     }
@@ -51,35 +49,28 @@ export function BackupView({ titles, loadError }: Props) {
 
   return (
     <>
-      <PageHeader title="Copia de seguridad" />
-      <div className="stack">
+      <section className="panel stack">
+        <h2>Copia de seguridad</h2>
         {loadError && (
           <p className="error" role="alert">
             {loadError} Exporta una copia antes de tocar nada.
           </p>
         )}
-        <section className="panel stack">
-          <h2>Exportar</h2>
-          <p>Guarda todo en un archivo JSON. Hacedlo de vez en cuando: si se borran los datos del navegador, es vuestro salvavidas.</p>
+          <p>Guarda todo en un archivo JSON (sin token ni contraseña). Si se borran los datos del navegador, es vuestro salvavidas.</p>
           <button type="button" className="button button--primary" onClick={handleExport}>
             Exportar copia
           </button>
-        </section>
-        <section className="panel stack">
-          <h2>Importar</h2>
-          <p>Recupera una copia o trae lo que haya en el otro móvil.</p>
           <label className="button button--secondary file-button">
-            Elegir archivo
+            Importar copia
             <input type="file" accept=".json,application/json" className="visually-hidden" onChange={handleFile} />
           </label>
-        </section>
         <p role="status">{message}</p>
         {error && <p className="error" role="alert">{error}</p>}
-      </div>
+      </section>
 
       {incoming && (
         <Dialog title="Importar copia" onClose={() => setIncoming(null)}>
-          <p>Títulos en el archivo: {incoming.length}. ¿Cómo los importamos?</p>
+          <p>Títulos en el archivo: {incoming.titles.length}. ¿Cómo los importamos?</p>
           <div className="stack">
             {!loadError && (
               <button type="button" className="button button--primary" onClick={() => importAs('merge')}>
