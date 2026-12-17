@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { DateField } from '../components/DateField'
 import { PageHeader } from '../components/PageHeader'
 import { PosterField } from '../components/PosterField'
 import { Segmented } from '../components/Segmented'
@@ -20,7 +21,8 @@ export function FormView({ title, initialStatus = 'watched' }: Props) {
     name: title?.name ?? '',
     type: title?.type ?? 'movie',
     status: title?.status ?? initialStatus,
-    watchedOn: title?.watchedOn ?? todayISO(),
+    // En un título ya visto, null es «no me acuerdo» y se respeta.
+    watchedOn: title?.status === 'watched' ? title.watchedOn : todayISO(),
     platform: title?.platform ?? '',
     poster: title?.poster ?? '',
   }))
@@ -40,7 +42,7 @@ export function FormView({ title, initialStatus = 'watched' }: Props) {
       ...form,
       name,
       platform: form.platform.trim(),
-      watchedOn: form.status === 'watched' ? form.watchedOn || todayISO() : null,
+      watchedOn: form.status === 'watched' ? form.watchedOn : null,
     }
 
     setSaving(true)
@@ -97,15 +99,7 @@ export function FormView({ title, initialStatus = 'watched' }: Props) {
         />
 
         {form.status === 'watched' && (
-          <label className="field">
-            <span>Fecha en que la vimos</span>
-            <input
-              type="date"
-              value={form.watchedOn ?? ''}
-              onChange={(event) => set('watchedOn', event.target.value)}
-              required
-            />
-          </label>
+          <DateField value={form.watchedOn} onChange={(value) => set('watchedOn', value)} />
         )}
 
         <label className="field">

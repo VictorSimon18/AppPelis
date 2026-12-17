@@ -15,7 +15,9 @@ export const DEFAULT_FILTERS: Filters = { query: '', type: 'all', sort: 'date' }
 const normalize = (value: string) =>
   value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('es')
 
-const dateOf = (title: Title) => title.watchedOn ?? title.createdAt.slice(0, 10)
+// Lo visto sin fecha recordada queda al final; en «Por ver» cuenta cuándo se apuntó.
+const dateOf = (title: Title) =>
+  title.status === 'watched' ? (title.watchedOn ?? '') : title.createdAt.slice(0, 10)
 
 const byName = (a: Title, b: Title) => a.name.localeCompare(b.name, 'es', { numeric: true })
 

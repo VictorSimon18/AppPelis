@@ -44,7 +44,11 @@ export function DetailView({ title }: { title: Title }) {
         <div>
           <h2 className="detail__title">{title.name}</h2>
           <p className="card__meta">{TYPE_NAMES[title.type]}</p>
-          {watched && title.watchedOn && <p className="card__meta">Vista el {formatDate(title.watchedOn)}</p>}
+          {watched && (
+            <p className="card__meta">
+              {title.watchedOn ? `Vista el ${formatDate(title.watchedOn)}` : 'No recordamos cuándo la vimos'}
+            </p>
+          )}
           {title.platform && <p className="card__meta">{title.platform}</p>}
         </div>
       </div>

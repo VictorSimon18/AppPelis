@@ -31,7 +31,7 @@ export function TitleCard({ title }: { title: Title }) {
   const watched = title.status === 'watched'
   const meta = [
     TYPE_NAMES[title.type],
-    watched && title.watchedOn ? formatDate(title.watchedOn) : '',
+    watched ? (title.watchedOn ? formatDate(title.watchedOn) : 'Sin fecha') : '',
     title.platform,
   ].filter(Boolean)
 

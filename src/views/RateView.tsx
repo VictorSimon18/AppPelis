@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { DateField } from '../components/DateField'
 import { PageHeader } from '../components/PageHeader'
 import { StarInput } from '../components/StarInput'
 import { navigate } from '../hooks/useHashRoute'
@@ -9,7 +10,7 @@ import type { Title } from '../types'
 
 /** Pasa un título de «Por ver» a vistos, con fecha, notas y reseñas. */
 export function RateView({ title }: { title: Title }) {
-  const [watchedOn, setWatchedOn] = useState(todayISO)
+  const [watchedOn, setWatchedOn] = useState<string | null>(todayISO)
   const { names, order } = usePeople()
   // Solo lo que se toca aquí: lo demás puede haber llegado del otro móvil mientras tanto.
   const [ratings, setRatings] = useState<Partial<Title['ratings']>>({})
@@ -30,10 +31,7 @@ export function RateView({ title }: { title: Title }) {
     <>
       <PageHeader title={title.name} back />
       <form className="stack" onSubmit={handleSubmit}>
-        <label className="field">
-          <span>Fecha en que la vimos</span>
-          <input type="date" value={watchedOn} onChange={(event) => setWatchedOn(event.target.value)} required />
-        </label>
+        <DateField value={watchedOn} onChange={setWatchedOn} />
 
         {order.map((person) => (
           <section key={person} className="panel stack">
